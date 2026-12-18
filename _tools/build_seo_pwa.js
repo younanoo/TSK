@@ -274,6 +274,18 @@ write("assets/style.css", css);
   console.log(`chapter Strong (Van Dyck): ${books} book files (${changed} updated)`);
 })();
 
+/* ---------- توزيع كلمات سترونج على الأسفار (تبويب «رقم سترونج» في search.html): assets/tr_*.js (kjvS) + bsb_*.js + assets/strong/*.js
+   → assets/strong/k/*.js بـ _tools/make_strong_dist.js. يشتغل فقط لما مصادره تتغيّر (لازم بعد خطوة القاموس اللي فوق) ---------- */
+(function () {
+  const SRC = ["_tools/make_strong_dist.js"].concat(
+    fs.readdirSync(A("assets")).filter(f => /^(tr|bsb)_.+\.js$/.test(f)).sort().map(f => "assets/" + f),
+    fs.readdirSync(A("assets/strong")).filter(f => /^[GH]\d+\.js$/.test(f)).sort().map(f => "assets/strong/" + f));
+  if (fresh("strongk", SRC) && fs.existsSync(A("assets/strong/k/w.js"))) { console.log("strong distribution: unchanged"); return; }
+  require("child_process").execFileSync(process.execPath, ["--max-old-space-size=4096", path.join(__dirname, "make_strong_dist.js")], { stdio: ["ignore", "ignore", "inherit"] });
+  stampSave("strongk", SRC);
+  console.log("strong distribution: rebuilt");
+})();
+
 /* صفحات «خلفيات الأسفار» (backgrounds/): لها رأسها الخاص، فتدخل الـ sitemap فقط */
 if (fs.existsSync(A("backgrounds"))) for (const f of fs.readdirSync(A("backgrounds")).filter(f => f.endsWith(".html") && !/^test_/i.test(f)).sort())
   sitemap.push([BASE + "backgrounds/" + f, f === "index.html" ? "0.7" : "0.6"]);
@@ -417,7 +429,7 @@ const ckOf = p => { if (CK[p]) return CK[p];
   const zlib = require("zlib");
   const GROUPS = [
     { id: "core", title: "الأساس: الصفحات والآيات والشواهد", desc: "كل الأسفار بترجمة فاندايك وكتاب الحياة (مع التشكيل) وشواهد TSK ونصوص الشواهد. لا تعمل المكتبة دون اتصال بدونها.", req: 1,
-      test: p => /\.html$/.test(p) || /^backgrounds\/bg\.(css|js)$/.test(p) || /^assets\/(lib|kd|fn|ol)_/.test(p) || /^assets\/lib\//.test(p) || /^assets\/tx\//.test(p) || /^assets\/(brand|votd)\//.test(p) || /^assets\/(app|style|catalog|brand|bookimg|imgs|home_votd|askai|offline|nav|sitemenu|dictcopy|chstrong|present|presfit|listpres|listshare|qrcode\.min|screenctl|analytics|install)\.(js|css)$/.test(p) || /^assets\/geo\/(geo|leaflet)\.(js|css)$/.test(p) || /^assets\/chrono\//.test(p) || p === "manifest.webmanifest" },
+      test: p => /\.html$/.test(p) || /^backgrounds\/bg\.(css|js)$/.test(p) || /^assets\/(lib|kd|fn|ol)_/.test(p) || /^assets\/lib\//.test(p) || /^assets\/tx\//.test(p) || /^assets\/(brand|votd)\//.test(p) || /^assets\/(app|style|catalog|brand|bookimg|imgs|home_votd|askai|offline|nav|sitemenu|kurasa|dictcopy|chstrong|present|presfit|listpres|listshare|qrcode\.min|screenctl|analytics|install)\.(js|css)$/.test(p) || /^assets\/geo\/(geo|leaflet)\.(js|css)$/.test(p) || /^assets\/chrono\//.test(p) || p === "manifest.webmanifest" },
     { id: "tr", title: "فاندايك بأرقام سترونج والتشكيل، وKJV", desc: "أرقام سترونج وتشكيل فاندايك، وترجمة KJV الإنجليزية، لكل الأسفار.", test: p => /^assets\/tr_/.test(p) || /^assets\/sg\//.test(p) },
     { id: "strong", title: "قاموس سترونج", desc: "معاني الأرقام والجذور والبحث بالرقم أو بالكلمة العربية.", test: p => /^assets\/(strong|sidx|roots|arstrong)\.js$/.test(p) || /^assets\/strong\//.test(p) },
     { id: "bdb", title: "قاموس BDB العبري", desc: "معاني الكلمات العبرية من قاموس براون-درايفر-بريجز بالعربية (نسخة مختصرة).", test: p => p === "assets/bdb.js" || /^assets\/bdb\//.test(p) },
