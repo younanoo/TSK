@@ -168,8 +168,8 @@ tr:last-child td{border-bottom:0}
 td:first-child{font-weight:600;color:var(--heading)}
 
 /* ===== كروت «هل استخدم…» ===== */
-.ways{counter-reset:w;display:grid;gap:16px;margin:20px 0}
-.way{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px 22px 14px;box-shadow:var(--shadow);margin:0}
+.ways{counter-reset:w;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:20px 0}
+.way{min-width:0;overflow-wrap:anywhere;position:relative;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px 22px 14px;box-shadow:var(--shadow);margin:0}
 .way h3{counter-increment:w;display:flex;align-items:flex-start;gap:12px;margin:2px 0 10px;font-size:19.5px}
 .way h3::before{content:counter(w,arabic-indic);flex:none;width:34px;height:34px;line-height:34px;text-align:center;border-radius:10px;
   background:var(--accent);color:var(--on-accent);font:700 16px var(--ui);margin-top:2px}
@@ -255,3 +255,23 @@ footer{margin-top:60px;padding:20px 22px;border-radius:16px;background:var(--pap
 .bgcard h3{margin:0;font:700 19px var(--display);color:var(--heading)}
 .bgcard p{margin:0;font-size:15px;line-height:1.85;color:var(--muted)}
 .bgcard .go{margin-top:auto;padding-top:6px;font:600 13.5px var(--ui);color:var(--accent)}
+
+/* ===== الموبايل: صور أقصر، ورقم الرسالة في سطر لوحده، والجداول كروت ===== */
+.wrap{min-width:0}
+.wrap p,.wrap li,.wrap td{overflow-wrap:break-word}
+@media (max-width:640px){
+  figure img{max-height:340px}
+  .gallery figure img{height:180px}
+  .way h3{flex-wrap:wrap;font-size:18px}
+  .way h3>span{flex-basis:100%;margin:-6px 0 0!important;padding-inline-start:46px;font-size:13px!important}
+  .tablewrap.stack{overflow:visible;background:none;border:0;border-radius:0;box-shadow:none}
+  .tablewrap.stack table{min-width:0}
+  .tablewrap.stack table,.tablewrap.stack tbody,.tablewrap.stack tr,.tablewrap.stack td{display:block;width:auto}
+  .tablewrap.stack tr.th{display:none}
+  .tablewrap.stack tr{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:0 0 10px;box-shadow:var(--shadow)}
+  .tablewrap.stack tr:nth-child(even) td{background:none}
+  .tablewrap.stack td{border:0;padding:3px 0}
+  .tablewrap.stack td[data-label]::before{content:attr(data-label);display:block;font:600 12.5px var(--ui);color:var(--muted)}
+  .tablewrap.stack td:first-child{font-size:16px;padding-bottom:4px}
+  .tablewrap.stack td:first-child::before{display:none}
+}

@@ -33,6 +33,16 @@
     var f=wrap.querySelector("footer"); if(f)f.parentNode.insertBefore(nav,f); else wrap.appendChild(nav);
   }
 
+  /* الجداول على الموبايل تتحول لكروت: كل خانة تأخذ اسم عمودها (الـ CSS في bg.css) */
+  function stackTables(){
+    var ws=d.querySelectorAll(".tablewrap");
+    for(var i=0;i<ws.length;i++){var rows=ws[i].querySelectorAll("tr"); if(!rows.length)continue;
+      var hd=rows[0].querySelectorAll("th"); if(!hd.length)continue; rows[0].className+=" th";
+      var names=[];for(var k=0;k<hd.length;k++)names.push(hd[k].textContent.trim());
+      for(var r=1;r<rows.length;r++){var cs=rows[r].children;for(var k2=0;k2<cs.length;k2++)if(names[k2])cs[k2].setAttribute("data-label",names[k2]);}
+      ws[i].className+=" stack";}
+  }
+
   function init(){
     var wrap=d.querySelector(".wrap"); if(!wrap)return;
     var hero=d.querySelector("header.hero"), kicker=hero&&hero.querySelector(".kicker"), h1=hero&&hero.querySelector("h1");
@@ -82,6 +92,7 @@
     var words=(wrap.textContent.match(/\S+/g)||[]).length, mins=Math.max(1,Math.round(words/180));
     var nImg=wrap.querySelectorAll("figure img").length, nSrc=wrap.querySelectorAll("ol.src > li").length;
     if(!HUB)pnav(wrap);
+    stackTables();
     if(hero&&!HUB){var hm=el("div",{"class":"hmeta"});
       hm.innerHTML='<span>'+ICON.clock+'قراءة نحو '+ar(mins)+' دقيقة</span>'+(nSrc?'<span>'+ICON.book+ar(nSrc)+' مصدرًا</span>':'')+(nImg?'<span>'+ICON.img+ar(nImg)+' صورة</span>':'');
       hero.appendChild(hm)}
