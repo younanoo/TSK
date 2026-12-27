@@ -99,8 +99,9 @@ list:[
 /* sw:end */
 /* ga:start — Google Analytics (assets/analytics.js) */
 (function(){
-  try{var me=document.currentScript,s=document.createElement("script");s.async=true;
-  s.src=(me&&me.src?me.src.replace(/brand\.js(\?.*)?$/,""):"assets/")+"analytics.js?v=b07b2217";
+  try{if(window.__tskGAload)return;window.__tskGAload=1;
+  var me=document.currentScript,s=document.createElement("script");s.async=true;
+  s.src=(me&&me.src?me.src.replace(/brand\.js(\?.*)?$/,""):"assets/")+"analytics.js?v=872b6e8b";
   document.head.appendChild(s)}catch(e){}
 })();
 /* ga:end */

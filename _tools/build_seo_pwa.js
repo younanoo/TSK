@@ -23,6 +23,12 @@ const fresh = (key, files) => STAMPS[key] === sig(files);
 const stampSave = (key, files) => { STAMPS[key] = sig(files); try { fs.writeFileSync(ST_FILE, JSON.stringify(STAMPS)); } catch (e) {} };
 const SELF = ["_tools/build_seo_pwa.js", "_tools/site_meta.js", "assets/catalog.js"];
 const hashOf = p => crypto.createHash("sha1").update(fs.readFileSync(A(p))).digest("hex").slice(0, 8);
+/* القياس (assets/analytics.js): تحمّله صفحات الموقع من assets/brand.js، وصفحات الخلفيات من backgrounds/bg.js (جزء ga:start في الملفين يكتبه هذا السكريبت).
+   أي صفحة منشورة لا تحمّل واحدًا منهما (ولا analytics.js مباشرة) تظهر في تحذير آخر البناء، ما عدا المستثنى عن قصد هنا. */
+const GA_EXEMPT = new Set(["404.html", "offline.html", "screen.html", "copy.html", "dictcopy.html"]);
+const GA_LOADER = /<script\b[^>]*\bsrc="(?:[^"]*\/)?(?:brand|bg|analytics)\.js(?:\?[^"]*)?"/;
+const NOGA = [];
+const gaCheck = (p, h) => { if (!GA_EXEMPT.has(p) && !GA_LOADER.test(h)) NOGA.push(p); };
 /* app.js and style.css versions follow their content, so browsers never reuse a stale copy after a change */
 const CSS_VER = hashOf("assets/style.css"), BRAND_VER = "4", APP_VER = hashOf("assets/app.js");
 const CAT = M.catalog();
@@ -178,6 +184,7 @@ for (const f of htmlFiles) {
     if (t.sitemap) sitemap.push([o.url, f === "index.html" ? "1.0" : "0.6"]);
   }
   write(f, h);
+  gaCheck(f, h);
 }
 
 /* ---------- styles for the pre-rendered text (shown until the app takes over, or without JavaScript) ---------- */
@@ -286,9 +293,11 @@ write("assets/style.css", css);
   console.log("strong distribution: rebuilt");
 })();
 
-/* صفحات «خلفيات الأسفار» (backgrounds/): لها رأسها الخاص، فتدخل الـ sitemap فقط */
-if (fs.existsSync(A("backgrounds"))) for (const f of fs.readdirSync(A("backgrounds")).filter(f => f.endsWith(".html") && !/^test_/i.test(f)).sort())
+/* صفحات «خلفيات الأسفار» (backgrounds/): لها رأسها الخاص، فتدخل الـ sitemap فقط (ونتأكد أن كل صفحة تحمّل bg.js، لأنه هو الذي يحمّل القياس) */
+if (fs.existsSync(A("backgrounds"))) for (const f of fs.readdirSync(A("backgrounds")).filter(f => f.endsWith(".html") && !/^test_/i.test(f)).sort()) {
   sitemap.push([BASE + "backgrounds/" + f, f === "index.html" ? "0.7" : "0.6"]);
+  gaCheck("backgrounds/" + f, read("backgrounds/" + f));
+}
 
 /* ---------- robots / sitemap ---------- */
 write("robots.txt", `User-agent: *\nAllow: /\nDisallow: ${BASE_PATH}_tools/\n\nSitemap: ${BASE}sitemap.xml\n`);
@@ -380,7 +389,8 @@ bj += `
 /* sw:end */
 /* ga:start — Google Analytics (assets/analytics.js) */
 (function(){
-  try{var me=document.currentScript,s=document.createElement("script");s.async=true;
+  try{if(window.__tskGAload)return;window.__tskGAload=1;
+  var me=document.currentScript,s=document.createElement("script");s.async=true;
   s.src=(me&&me.src?me.src.replace(/brand\\.js(\\?.*)?$/,""):"assets/")+"analytics.js?v=${hashOf("assets/analytics.js")}";
   document.head.appendChild(s)}catch(e){}
 })();
@@ -395,6 +405,18 @@ bj += `
 /* inst:end */
 `;
 write("assets/brand.js", bj);
+
+/* ---------- القياس في صفحات الخلفيات: هذه الصفحات لا تحمّل brand.js، فيحمّل backgrounds/bg.js ملف ../assets/analytics.js (مرة واحدة) ---------- */
+if (fs.existsSync(A("backgrounds/bg.js"))) write("backgrounds/bg.js", read("backgrounds/bg.js").replace(/\n?\/\* ga:start[\s\S]*?\/\* ga:end \*\/\n?/, "").replace(/\s*$/, "\n") +
+`/* ga:start — Google Analytics (../assets/analytics.js). هذا الجزء يكتبه _tools/build_seo_pwa.js (ورقم النسخة منه)، فلا تعدّله هنا */
+(function(){
+  try{if(window.__tskGAload)return;window.__tskGAload=1;
+  var me=document.currentScript,s=document.createElement("script");s.async=true;
+  s.src=(me&&me.src?me.src.replace(/bg\\.js(\\?.*)?$/,""):"")+"../assets/analytics.js?v=${hashOf("assets/analytics.js")}";
+  document.head.appendChild(s)}catch(e){}
+})();
+/* ga:end */
+`);
 
 /* backups, raw sources, tests and the 11 legacy per-book folders (pre-flattening) are not part of the published site */
 const SKIP_DIR = new Set(["_tools", ".git", "node_modules", ".vscode", "backup", "Bibles", "geo_test",
@@ -486,4 +508,9 @@ const SHELL = ["index.html", "offline.html", "manifest.webmanifest", "assets/sty
   "assets/brand/logo-stacked-light.svg", "assets/brand/logo-stacked-dark.svg"].filter(p => REV[p]);
 write("sw.js", read("_tools/sw.template.js").replace("/*REV*/{}", JSON.stringify(REV)).replace("/*SHELL*/[]", JSON.stringify(SHELL)));
 
+if (NOGA.length) {
+  console.log("\n⚠ صفحات منشورة بلا قياس (Google Analytics) — لا تحمّل assets/brand.js ولا backgrounds/bg.js:");
+  NOGA.forEach(p => console.log("   " + p));
+  console.log("   ← حمّل فيها brand.js (صفحات الموقع) أو bg.js (صفحات الخلفيات)، أو أضفها إلى GA_EXEMPT في _tools/build_seo_pwa.js إن كانت مستثناة عن قصد.\n");
+} else console.log("✓ كل الصفحات المنشورة تحمّل القياس (ما عدا المستثنى: " + [...GA_EXEMPT].join(" · ") + ")");
 console.log(`pages: ${htmlFiles.length} · sitemap: ${sitemap.length} urls · sw: ${Object.keys(REV).length} files fingerprinted`);

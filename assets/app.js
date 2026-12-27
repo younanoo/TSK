@@ -295,10 +295,10 @@ function dentHTML(num,d=cur()){
 /* كلمات العدد كأزرار في تبويب «معنى الكلمات»: تشتغل باللمس والماوس والكيبورد وقارئ الشاشة */
 function dictWords(d){
   const sg=(trCur()==="alab"&&diaOn()&&kdArS(d))||trSeg(d)||d.arS; if(!sg)return "";
-  const seen=new Set(), ws=sg.filter(([t,ns])=>ns&&ns.length&&!seen.has(ns[0])&&seen.add(ns[0]));
+  const seen=new Set(), ws=sg.filter(([t,ns])=>ns&&ns.length&&!seen.has(ns.join(" "))&&seen.add(ns.join(" "))); /* الكلمة اللي عليها رقمين تظهر بالرقمين */
   if(!ws.length)return "";
-  return `<div class="dwords" role="group" aria-label="كلمات العدد">${ws.map(([t,ns])=>{const on=ns.includes(DICT.cur);
-    return `<button type="button" class="dword ${on?"on":""}" data-dn="${ns[0]}" aria-pressed="${on}" dir="auto"><span>${esc(String(t).replace(/[^\p{L}\p{M}\s'’-]/gu,"").trim()||t)}</span><small>${ns[0]}</small></button>`}).join("")}</div>`;
+  return `<div class="dwords" role="group" aria-label="كلمات العدد">${ws.map(([t,ns])=>{const on=DICT.grp?DICT.grp.join(" ")===ns.join(" "):ns.includes(DICT.cur);
+    return `<button type="button" class="dword ${on?"on":""}" data-dn="${ns[0]}" data-dg="${ns.join(" ")}" aria-pressed="${on}" dir="auto"><span>${esc(String(t).replace(/[^\p{L}\p{M}\s'’-]/gu,"").trim()||t)}</span><small>${ns.join(" · ")}</small></button>`}).join("")}</div>`;
 }
 /* مدخل سترونج بالعربية = الأصل؛ المعنى. «ترجمتها في KJV: …» هي أقصر وأوضح إجابة، فتظهر أولًا بخط كبير والباقي تحتها */
 function strongParts(ar){
@@ -312,7 +312,7 @@ function dictInner(){
   const d=cur(), dw=dictWords(d);
   const hist=DICT.hist.map(x=>`<button data-dn="${x}" class="${x===DICT.cur?"on":""}">${x}</button>`).join("");
   return `<div class="dhead"><h3><em>«</em>قاموس سترونج<em>»</em></h3><div class="hist">${hist}</div></div>
-    ${dw}${DICT.cur?dentHTML(DICT.cur):`<div class="empty">${dw?"اختر كلمة لتعرف أصلها ومعناها.":"اضغط على أي كلمة في نص العدد بالأعلى لعرض معناها هنا."}</div>`}`;
+    ${dw}${DICT.cur?(DICT.grp||[DICT.cur]).map(x=>dentHTML(x)).join(""):`<div class="empty">${dw?"اختر كلمة لتعرف أصلها ومعناها.":"اضغط على أي كلمة في نص العدد بالأعلى لعرض معناها هنا."}</div>`}`;
 }
 function dictSection(d){ return d.arS?`<section class="dict" id="dict">${dictInner()}</section>`:""; }
 /* Interlinear في صفحة العدد: الضغط على رقم سترونج يفتح القاموس في الصفحة (زي العرض العادي) بدل صفحة سترونج.
@@ -320,16 +320,17 @@ function dictSection(d){ return d.arS?`<section class="dict" id="dict">${dictInn
 window.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest(".ilist a.iln");if(!a||!$("#dict"))return;
   const num=(a.getAttribute("href")||"").split("#")[1]||a.textContent.trim();if(!/^[GH]\d+$/.test(num))return;
   e.preventDefault();e.stopPropagation();showEntry(num)},true);
-function showEntry(num,{fromRef=false,scroll=true}={}){
-  {const b0=$("#dict"),a=document.activeElement;if(b0&&a&&b0.contains(a)&&a.dataset.dn)showEntry.fd=a.dataset.dn} /* نرجّع التركيز لنفس الزر بعد تحميل القاموس */
-  if(!needStrong(()=>showEntry(num,{fromRef,scroll}),()=>{const bx=$("#dict");if(bx)bx.innerHTML=loadFail("قاموس سترونج",`data-jsretry="assets/strong.js" data-dn="${num}"`)})){const bx=$("#dict");if(bx)bx.innerHTML=`<div class="empty loading">جارٍ تحميل قاموس سترونج…</div>`;return}
+function showEntry(num,{fromRef=false,scroll=true,grp=null}={}){ /* grp = كل أرقام الكلمة (لو عليها أكتر من رقم) فتظهر مداخلها كلها تحت بعض زي عرض الأصحاح */
+  {const b0=$("#dict"),a=document.activeElement;if(b0&&a&&b0.contains(a)&&a.dataset.dn)showEntry.fd=a.dataset.dg||a.dataset.dn} /* نرجّع التركيز لنفس الزر بعد تحميل القاموس */
+  if(!needStrong(()=>showEntry(num,{fromRef,scroll,grp}),()=>{const bx=$("#dict");if(bx)bx.innerHTML=loadFail("قاموس سترونج",`data-jsretry="assets/strong.js" data-dn="${num}"`)})){const bx=$("#dict");if(bx)bx.innerHTML=`<div class="empty loading">جارٍ تحميل قاموس سترونج…</div>`;return}
   if(fromRef && DICT.cur) DICT.trail.push(DICT.cur); else if(!fromRef) DICT.trail=[];
-  DICT.cur=num; if(!DICT.hist.includes(num)) DICT.hist.push(num);
+  DICT.cur=num; DICT.grp=grp&&grp.length>1&&grp.includes(num)?grp:null;
+  (DICT.grp||[num]).forEach(x=>{if(!DICT.hist.includes(x)) DICT.hist.push(x)});
   const box=$("#dict"); if(!box) return;
   const fd=showEntry.fd; showEntry.fd=null;
   box.innerHTML=dictInner();
-  if(fd){const f=box.querySelector(`.dwords [data-dn="${fd}"]`)||box.querySelector(`[data-dn="${fd}"]`);if(f)f.focus({preventScroll:true})}
-  document.querySelectorAll(".verse-card .sw").forEach(x=>x.classList.toggle("on",x.dataset.n.split(" ").includes(num)));
+  if(fd){const f=box.querySelector(`.dwords [data-dg="${fd}"]`)||box.querySelector(`.dwords [data-dn="${fd}"]`)||box.querySelector(`[data-dn="${fd}"]`);if(f)f.focus({preventScroll:true})}
+  document.querySelectorAll(".verse-card .sw").forEach(x=>x.classList.toggle("on",DICT.grp?x.dataset.n===DICT.grp.join(" "):x.dataset.n.split(" ").includes(num)));
   if(scroll) box.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
@@ -444,9 +445,17 @@ function olRow(b,r,c){const v=r[3]<c?1:r[4];return `<a class="olr l${r[0]}" href
 const NOTES=["Gen","Exo","Lev","Num","Deu","Jos","Jdg","Rut","1Sa","2Sa","1Ki","2Ki","1Ch","2Ch","Ezr","Neh","Est","Job","Psa","Pro","Ecc","Son","Isa","Jer","Lam","Eze","Dan","Hos","Joe","Amo","Oba","Jon","Mic","Nah","Hab","Zep","Hag","Zec","Mal","Mat","Mar","Luk","Joh","Act","Rom","1Co","2Co","Gal","Eph","Phi","Col","1Th","2Th","1Ti","2Ti","Tit","Phm","Heb","Jam","1Pe","2Pe","1Jo","2Jo","3Jo","Jud","Rev"];
 function notesLink(b){return NOTES.includes(b.abbr)?`<a class="notelink" href="notes.html?b=${b.abbr}" target="tsknotes">${ic("note")} ملاحظات على الترجمات في هذا السفر ${ic("external-link")}</a>`:""}
 /* ---- خلفيات الأسفار (backgrounds/): صفحة لكل رسالة أو مجموعة رسائل، وأحداث الميلاد لمتى ولوقا ١–٢ ---- */
-const BGP={Rom:"Rom","1Co":"Cor","2Co":"Cor",Gal:"Gal",Eph:"Eph",Phi:"Phi",Col:"Col",Phm:"Col","1Th":"Th","2Th":"Th","1Ti":"Past","2Ti":"Past",Tit:"Past",Heb:"Heb"};
+const BGP={Rom:"Rom","1Co":"Cor","2Co":"Cor",Gal:"Gal",Eph:"Eph",Phi:"Phi",Col:"Col",Phm:"Col","1Th":"Th","2Th":"Th","1Ti":"Past","2Ti":"Past",Tit:"Past",Heb:"Heb",Jam:"Jam","1Pe":"1Pe","2Pe":"2Pe",Jud:"2Pe","1Jo":"Jo","2Jo":"Jo","3Jo":"Jo"};
 function bgOf(b,c){if(BGP[b.abbr])return{h:"backgrounds/"+BGP[b.abbr]+".html",t:"الخلفية التاريخية لهذه الرسالة"};
-  if((b.abbr==="Mat"||b.abbr==="Luk")&&c&&c<=2)return{h:"backgrounds/Nativity.html",t:"خلفيات أحداث الميلاد"};return null}
+  if((b.abbr==="Mat"||b.abbr==="Luk")&&c&&c<=2)return{h:"backgrounds/Nativity.html",t:"خلفيات أحداث الميلاد"};
+  if(b.abbr==="Act"&&c&&c<=12)return{h:"backgrounds/Act1.html",t:"خلفيات أعمال الرسل ١–١٢"};
+  if(b.abbr==="Act"&&c>=13&&c<=20)return{h:"backgrounds/Act2.html",t:"خلفيات أعمال الرسل ١٣–٢٠"};
+  if(b.abbr==="Act"&&c>=21&&c<=28)return{h:"backgrounds/Act3.html",t:"خلفيات أعمال الرسل ٢١–٢٨"};
+  if(b.abbr==="Rev"&&c&&c<=3)return{h:"backgrounds/Rev1.html",t:"خلفيات الرؤيا ١–٣: الكنائس السبع"};if(b.abbr==="Rev"&&c>=4&&c<=11)return{h:"backgrounds/Rev2.html",t:"خلفيات الرؤيا ٤–١١: العرش والختوم والأبواق"};if(b.abbr==="Rev"&&c>=12)return{h:"backgrounds/Rev3.html",t:"خلفيات الرؤيا ١٢–٢٢: الوحش وبابل وأورشليم الجديدة"};
+  if((b.abbr==="Mat"&&c>=4&&c<=18)||(b.abbr==="Mar"&&c<=9)||(b.abbr==="Luk"&&c>=4&&c<=9)||(b.abbr==="Joh"&&c<=6))return{h:"backgrounds/Galil.html",t:"خلفيات الخدمة في الجليل"};
+  if((b.abbr==="Mat"&&c>=19&&c<=26)||(b.abbr==="Mar"&&c>=10&&c<=14)||(b.abbr==="Luk"&&c>=10&&c<=22)||(b.abbr==="Joh"&&c>=7&&c<=18))return{h:"backgrounds/Week.html",t:"خلفيات الطريق إلى أورشليم والأسبوع الأخير"};
+  if((b.abbr==="Mat"&&c>=27)||(b.abbr==="Mar"&&c>=15)||(b.abbr==="Luk"&&c>=23)||(b.abbr==="Joh"&&c>=19))return{h:"backgrounds/Cross.html",t:"خلفيات الصليب والقبر والقيامة"};
+  if(["Mat","Mar","Luk","Joh"].includes(b.abbr))return{h:"backgrounds/World.html",t:"العالم الذي عاش فيه يسوع: خلفيات الأناجيل"};return null}
 function bgLink(b,c){const g=bgOf(b,c);return g?`<a class="olall" style="margin-inline-end:20px" href="${g.h}" target="tskbg">${ic("building-arch")} ${g.t} ${ic("external-link")}</a>`:""}
 function olBook(b){const O=olLoad(b.abbr);if(!O)return "";
   return `<details class="olbox" open><summary>${ic("bookmarks")} مخطط السفر</summary>${O.map(r=>olRow(b,r,r[3])).join("")}${bgLink(b,1)}<a class="olall" href="outline.html?b=${b.abbr}" target="tskoutline">صفحة المخطط كاملة ${ic("external-link")}</a></details>`}
@@ -689,10 +698,10 @@ document.addEventListener("click",e=>{
   const cr=e.target.closest("[data-chretry]"); if(cr){cr.dataset.chretry.split(" ").forEach(c=>retryJS(chSrc(+c)));render();return}
   const jr=e.target.closest("[data-jsretry]"); if(jr){retryJS(jr.dataset.jsretry); if(!jr.dataset.dn){render();return}}
   const sr=e.target.closest(".sref"); if(sr){ if($("#dict")) showEntry(sr.dataset.sn,{fromRef:true}); return }
-  if(e.target.closest("#dback")){const p=DICT.trail.pop(); DICT.cur=p; $("#dict").innerHTML=dictInner(); return}
-  const dn=e.target.closest("[data-dn]"); if(dn){showEntry(dn.dataset.dn,{scroll:false});return}
+  if(e.target.closest("#dback")){const p=DICT.trail.pop(); DICT.cur=p; DICT.grp=null; $("#dict").innerHTML=dictInner(); return}
+  const dn=e.target.closest("[data-dn]"); if(dn){showEntry(dn.dataset.dn,{scroll:false,grp:dn.dataset.dg?dn.dataset.dg.split(" "):null});return}
   {const sn=e.target.closest(".verse-card span.sn");if(sn){showEntry(sn.dataset.sn);return}}
-  const sw=e.target.closest(".verse-card .sw"); if(sw){showEntry(sw.dataset.n.split(" ")[0]);return}
+  const sw=e.target.closest(".verse-card .sw"); if(sw){const ns=sw.dataset.n.split(" ");showEntry(ns[0],{grp:ns});return}
   if(e.target.closest("#strTgl")){const vc=document.querySelector(".verse-card");const off=!vc.classList.contains("nostr");vc.classList.toggle("nostr",off);e.target.closest("#strTgl").classList.toggle("on",!off);store.set("nostr2",off);return}
   if(e.target.closest("#diaBtn")){store.set("dia",!diaOn());render();return}
   const tb=e.target.closest("[data-tr]"); if(tb){store.set("tr",tb.dataset.tr);store.set("corig",false);render();return}
@@ -760,7 +769,7 @@ document.addEventListener("keydown",e=>{
     const w=e.target.closest&&e.target.closest(".sw[role=button]"); if(!w||e.altKey||e.ctrlKey||e.metaKey)return;
     const c=w.closest(SEL); if(!c)return;
     if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();w.click();
-      if(w.closest(".verse-card")){let k=0;const num=w.dataset.n.split(" ")[0];const t=setInterval(()=>{const b=document.querySelector(`#dict .dwords [data-dn="${num}"]`);if(b||++k>20){clearInterval(t);b&&b.focus({preventScroll:true})}},100)}
+      if(w.closest(".verse-card")){let k=0;const num=w.dataset.n;const t=setInterval(()=>{const b=document.querySelector(`#dict .dwords [data-dg="${num}"]`);if(b||++k>20){clearInterval(t);b&&b.focus({preventScroll:true})}},100)}
       return}
     const ws=wordsOf(c), i=ws.indexOf(w), rtl=getComputedStyle(c).direction!=="ltr"; let j;
     if(e.key==="ArrowLeft")j=rtl?i+1:i-1; else if(e.key==="ArrowRight")j=rtl?i-1:i+1;
@@ -888,7 +897,7 @@ fromHash();
   /* ---------- #4 قاموس سترونج كـ bottom sheet ---------- */
   function closeDict(){
     const d=$("#dict"); if(!d||!d.classList.contains("uxt-dsheet")) return;
-    try{ DICT.cur=null; DICT.trail=[]; d.innerHTML=dictInner(); }catch(e){}
+    try{ DICT.cur=null; DICT.grp=null; DICT.trail=[]; d.innerHTML=dictInner(); }catch(e){}
     d.classList.remove("uxt-dsheet"); if(!sheetKind) scrim.classList.remove("on");
   }
   function syncDict(){

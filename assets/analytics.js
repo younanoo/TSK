@@ -1,10 +1,12 @@
 /* جدد وعتقاء — Google Analytics 4 (G-VWFXV1LGMT)
-   يتحمّل من brand.js في كل الصفحات (ما عدا 404 وoffline وscreen وcopy وdictcopy).
+   يتحمّل من assets/brand.js في صفحات الموقع، ومن backgrounds/bg.js في صفحات الخلفيات (لأنها لا تحمّل brand.js).
+   المستثنى عن قصد: 404 وoffline وscreen وcopy وdictcopy. جزء ga:start في الملفين يكتبه _tools/build_seo_pwa.js (ومعه رقم نسخة هذا الملف)،
+   والسكريبت يحذّر من أي صفحة منشورة أخرى لا تحمّل واحدًا منهما. التحميل مرة واحدة فقط (window.__tskGAload في المحمّل، و__tskGA هنا).
    - لا يرسل شيئًا إلا على godod.app (أو أي رابط فيه ?ga_debug=1 للتجربة في DebugView).
    - مكتبة جوجل تتحمّل بعد تحميل الصفحة، فلا تؤثر على سرعة ظهور النص؛ الأحداث قبلها تنتظر في الطابور.
    الأحداث:
    pwa_install · install_prompt (available/accepted/dismissed) · app_open
-   read_book · read_chapter · read_verse (book, chapter, verse)
+   read_book · read_chapter · read_verse (book, chapter, verse) — لروابط الأسفار فقط (#/Eph…)، فروابط أقسام الخلفيات مثل #society لا تسجّل شيئًا
    mode_switch (mode) · strong_open · presentation_open · external_screen · ask_ai
    offline_open · report_error · ga_click (لأي عنصر عليه data-ga="اسم") */
 (function () {
