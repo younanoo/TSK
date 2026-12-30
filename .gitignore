@@ -55,4 +55,13 @@ Claude outputs/
 
 # Claude working outputs: never publish
 Claude outputs/
-"Claude outputs/" 
+"Claude outputs/"
+
+# ملفات مؤقتة وصفحات تجريبية وأفكار الريلز: على الجهاز فقط، لا تُرفع
+_to_delete/
+_tmp_tl/
+backgrounds/reels/
+backgrounds/test_*.html
+/test_*.html
+# تجربة منهج «فاحصين الكتب»: احذف السطر التالي عند اعتمادها
+assets/fahiseen/

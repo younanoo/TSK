@@ -7,7 +7,7 @@
    يتفتح تلقائيًا لو العرض بدأ من صفحة في وضع بين السطور. لسفر الصفحة فقط.
    الانتقال المباشر: اكتب رقم العدد، أو أصحاح:عدد (3:16)، أو سفر وأصحاح وعدد (يو 3:16) ثم Enter — أو زر «انتقال» على الموبايل. Esc يلغي.
    السفر التاني بيتعرض من غير ما الصفحة تتحمّل (PRESFIT.foreign)، ولما تخرج من العرض بتروح لصفحته.
-   ريموت العروض (Presenter) بيبعت PageDown/PageUp فيشتغل لوحده. اللمس: سحب لليمين أو ضغطة على يسار الشاشة = التالي.
+   ريموت العروض (Presenter) بيبعت PageDown/PageUp فيشتغل لوحده. اللمس: سحب لليمين، أو ضغطة على شمال الشاشة أو أسفلها = التالي، ويمينها أو أعلاها = السابق (PRESFIT.zone، وخريطة الأماكن في PRESFIT.coach).
    النص بالترجمة المختارة في الصفحة (نفس دوال app.js: trText / trCur)، ويكمل من أصحاح للي بعده حتى نهاية السفر.
    زر «سترونج»: يُظهر أرقام سترونج على الكلمات (نفس بيانات وضع الأرقام في الأصحاح: cstrSeg في app.js)، والضغط على كلمة
    يعرض مدخل قاموس سترونج وحده بملء الشاشة مع زر «رجوع للآية» (المداخل من assets/strong/e/ عبر chstrong.js).
@@ -16,7 +16,7 @@
   "use strict";
   if(window.PRES) return;
   const MQ=matchMedia("(max-width:880px)");
-  let fsManual=false,src=null,cur=null,jb="",jT=0,dictOn=null,wasFs=false,pendSync=null,box,stage,txt,ref,bar,hint,list=[],idx=0,part=0,parts=[],open_=false,wake=null,idleT=0,histPushed=false,waitT=0;
+  let lastT=0,fsManual=false,src=null,cur=null,jb="",jT=0,dictOn=null,wasFs=false,pendSync=null,box,stage,txt,ref,bar,hint,list=[],idx=0,part=0,parts=[],open_=false,wake=null,idleT=0,histPushed=false,waitT=0;
   const T=()=>store.get("pres_theme","dark");
   const STR=()=>store.get("pres_str",false)===true;
   const TRI=()=>store.get("pres_tri",false)===true;
@@ -41,7 +41,7 @@
       <div class="pres-ref"></div>
       <span class="pres-logo" aria-hidden="true"><img class="pl-d" src="assets/brand/logo-horizontal-dark.svg" alt=""><img class="pl-l" src="assets/brand/logo-horizontal-light.svg" alt=""></span>
       <div class="pres-dict" hidden></div>
-      <form class="pres-jump" hidden><label>انتقال إلى: <input type="text" inputmode="numeric" autocomplete="off" placeholder="١٢ أو ٣:١٦ أو يو ٣:١٦" aria-label="رقم العدد أو أصحاح:عدد"></label><button type="submit" class="pres-b">اذهب</button><span class="pres-jmsg"></span></form>
+      <form class="pres-jump" hidden><label>انتقال إلى: <input type="text" inputmode="text" enterkeyhint="go" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="١٢ أو ٣:١٦ أو يو ٣:١٦" aria-label="رقم العدد، أو أصحاح وعدد، أو سفر وأصحاح وعدد"></label><button type="submit" class="pres-b">اذهب</button><span class="pres-jmsg"></span></form>
       <button type="button" class="pres-nav pres-prev" data-pa="prev" aria-label="الآية السابقة">‹</button>
       <button type="button" class="pres-nav pres-next" data-pa="next" aria-label="الآية التالية">›</button>
       <div class="pres-hint">← التالي · → السابق · Esc للخروج</div>`;
@@ -49,11 +49,12 @@
     stage=box.querySelector(".pres-stage");txt=box.querySelector(".pres-txt");ref=box.querySelector(".pres-ref");bar=box.querySelector(".pres-bar");hint=box.querySelector(".pres-hint");
     box.addEventListener("click",onClick);
     let x0=null,y0=null;
-    box.addEventListener("touchstart",e=>{if(e.touches.length!==1)return;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
-    box.addEventListener("touchend",e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
+    box.addEventListener("touchstart",e=>{lastT=Date.now();box.classList.add("touch");if(e.touches.length!==1)return;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+    box.addEventListener("touchend",e=>{lastT=Date.now();if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
       if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.3){e.preventDefault();box.dataset.sw="1";setTimeout(()=>delete box.dataset.sw,350);dx>0?next():prev()}});
-    box.addEventListener("mousemove",wakeUi);
+    box.addEventListener("mousemove",()=>{if(!byTouch())wakeUi()});   /* اللمسة بتبعت mousemove وهمي: ما يظهرش الأزرار تحت الصباع */
     box.querySelector(".pres-jump").addEventListener("submit",e=>{e.preventDefault();jumpGo(e.target.querySelector("input").value)});
+    box.querySelector(".pres-jump input").addEventListener("input",()=>clearTimeout(jT));   /* بيصلّح اللي كتبه: ما تقفلش الخانة */
   }
 
   function onClick(e){
@@ -68,7 +69,7 @@
     const a=e.target.closest("[data-pa]"),tr=e.target.closest("[data-ptr]");
     if(tr){store.set("tr",tr.dataset.ptr);store.set("corig",false);store.set("pres_tri",false);try{render()}catch(_){}show();wakeUi();return}
     if(a){const k=a.dataset.pa;
-      if(k==="next")next();else if(k==="prev")prev();else if(k==="close")close();
+      if(k==="next"||k==="prev"){k==="next"?next():prev();if(byTouch())return}else if(k==="close")close();
       else if(k==="theme"){store.set("pres_theme",T()==="dark"?"light":"dark");box.dataset.theme=T()}
       else if(k==="fs"){if(isFs()){fsManual=true;exitFs()}else enterFs()}   /* الزر يبدّل: يخرج من ملء الشاشة ويفضل العرض مفتوح، أو يرجع له */
       else if(k==="jump"){jumpOpen(true)}
@@ -78,10 +79,12 @@
       else if(k==="str"){store.set("pres_str",!STR());if(dictOn)closeDict();else show()}
       wakeUi();return}
     if(e.target.closest(".pres-bar,.pres-jump"))return;
-    /* ضغطة على الشاشة: الثلث الأيسر = التالي، الأيمن = السابق، الوسط = إظهار الأزرار */
-    const w=innerWidth,x=e.clientX;
-    if(x<w/3) next(); else if(x>w*2/3) prev(); else box.classList.toggle("ui");
-    wakeUi();
+    {const f=box.querySelector(".pres-jump");if(byTouch()&&!f.hidden){jumpClose();return}}   /* ضغطة برّه خانة الانتقال تقفلها */
+    /* ضغطة على الشاشة: الأماكن في PRESFIT.zone (باللمس: الشمال أو أسفل = التالي، اليمين أو أعلى = السابق، الوسط = الأزرار) */
+    const tch=byTouch(),z=PRESFIT.zone(e.clientX,e.clientY,tch);
+    if(z==="next") next(); else if(z==="prev") prev();
+    else if(tch&&box.classList.contains("ui")){clearTimeout(idleT);box.classList.remove("ui");return}
+    if(!tch||!z) wakeUi();   /* التنقل باللمس ما يظهرش الأزرار، عشان الضغطة اللي بعدها ما تقعش على زر */
   }
 
   function onKey(e){
@@ -180,18 +183,18 @@
   /* ---- الانتقال المباشر لعدد ---- */
   function jumpShow(){const f=box.querySelector(".pres-jump"),i=f.querySelector("input");f.hidden=false;f.classList.add("typed");i.value=PRESFIT.ar(jb);f.querySelector(".pres-jmsg").textContent="Enter للانتقال · Esc للإلغاء";
     clearTimeout(jT);jT=setTimeout(jumpClose,5000)}
-  function jumpOpen(){const f=box.querySelector(".pres-jump"),i=f.querySelector("input");jb="";f.hidden=false;f.classList.remove("typed");i.value="";f.querySelector(".pres-jmsg").textContent="";clearTimeout(jT);setTimeout(()=>i.focus(),30)}
+  function jumpOpen(){const f=box.querySelector(".pres-jump"),i=f.querySelector("input");jb="";f.hidden=false;f.classList.remove("typed");i.value="";f.querySelector(".pres-jmsg").textContent=box.classList.contains("touch")?"اكتب مثلًا: «يو ٣ ١٦» أو «٣ ١٦» أو «١٦»":"";clearTimeout(jT);i.focus();setTimeout(()=>i.focus(),30)}
   function jumpClose(){jb="";clearTimeout(jT);const f=box.querySelector(".pres-jump");f.hidden=true;f.classList.remove("typed");const i=f.querySelector("input");if(document.activeElement===i)box.focus({preventScroll:true})}
   function jumpGo(str){
     const f=box.querySelector(".pres-jump");f.querySelector(".pres-jmsg").textContent="جارٍ الانتقال…";
     PRESFIT.resolve(str,src,idx,cur,(s2,j)=>{
-      if(j<0){f.hidden=false;f.querySelector(".pres-jmsg").textContent=`«${PRESFIT.ar(String(str).trim())}» غير موجود — اكتب رقم العدد، أو أصحاح:عدد، أو سفر وأصحاح وعدد مثل «يو ٣:١٦»`;jb="";clearTimeout(jT);jT=setTimeout(jumpClose,3500);flash();return}
+      if(j<0){f.hidden=false;f.querySelector(".pres-jmsg").textContent=`«${PRESFIT.ar(String(str).trim())}» غير موجود — اكتب رقم العدد، أو أصحاح:عدد، أو سفر وأصحاح وعدد مثل «يو ٣:١٦»`;jb="";clearTimeout(jT);if(!box.classList.contains("touch"))jT=setTimeout(jumpClose,3500);flash();return}
       jumpClose();src=s2;list=s2.list;idx=j;part=0;show()})}
   function renderTrs(){const sb=box.querySelector('[data-pa="str"]');sb.classList.toggle("on",STR());
     {const g=box.querySelector(".pres-isrc"),on=IL()&&!TRI()&&!src.foreign&&typeof BSBB!=="undefined"&&BSBB.includes(src.abbr),v=store.get("isrc","ours")==="bsb"?"bsb":"ours";
      g.style.display=on?"":"none";g.querySelectorAll("[data-pisrc]").forEach(x=>{x.classList.toggle("on",x.dataset.pisrc===v);x.setAttribute("aria-pressed",x.dataset.pisrc===v)})}
     {const db=box.querySelector('[data-pa="dia"]');db.hidden=src.foreign||!(TRI()||diaAvail());db.classList.toggle("on",store.get("dia",false)===true)}const av=trAvail(),c=trCur();box.querySelector(".pres-trs").innerHTML=av.length>1?av.map(k=>`<button type="button" class="pres-b ${k===c&&!TRI()?"on":""}" data-ptr="${k}" title="${TRN[k]}">${MQ.matches&&k==="alab"?"الحياة":TRN[k]}</button>`).join(""):""}
-  function next(){if(part<parts.length-1){part++;show();return}const g=PRESFIT.group(list,idx,K()),j=g[g.length-1]+1;if(j<list.length){idx=j;part=0;show()}else flash()}
+  function next(){if(part>=0&&part<parts.length-1){part++;show();return}const g=PRESFIT.group(list,idx,K()),j=g[g.length-1]+1;if(j<list.length){idx=j;part=0;show()}else flash()}
   function prev(){if(part>0){part--;show();return}const s=PRESFIT.prevStart(list,idx,K());if(s>=0){idx=s;part=-1;show()}else flash()}
   function flash(){box.classList.remove("edge");void box.offsetWidth;box.classList.add("edge")}
 
@@ -206,7 +209,8 @@
     b.title=t;b.setAttribute("aria-label",t);
     b.innerHTML=f?'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 19v-2a2 2 0 0 1 2 -2h2"/><path d="M15 5v2a2 2 0 0 0 2 2h2"/><path d="M5 15h2a2 2 0 0 1 2 2v2"/><path d="M5 9h2a2 2 0 0 0 2 -2v-2"/></svg>':'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8v-2a2 2 0 0 1 2 -2h2"/><path d="M4 16v2a2 2 0 0 0 2 2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M16 20h2a2 2 0 0 0 2 -2v-2"/></svg>'}
   async function keepAwake(){try{if("wakeLock" in navigator)wake=await navigator.wakeLock.request("screen")}catch(_){wake=null}}
-  function wakeUi(){box.classList.add("ui");clearTimeout(idleT);idleT=setTimeout(()=>box.classList.remove("ui"),2600)}
+  function wakeUi(){box.classList.add("ui");clearTimeout(idleT);idleT=setTimeout(()=>box.classList.remove("ui"),byTouch()?5000:2600)}
+  const byTouch=()=>Date.now()-lastT<1000;   /* الحدث ده جاي من لمسة مش من ماوس */
 
   function open(bid,c,v){
     if(!box) build();
@@ -217,13 +221,14 @@
     enterFs();keepAwake();
     try{history.pushState({pres:1},"",location.href);histPushed=true}catch(_){}
     hint.classList.add("on");setTimeout(()=>hint.classList.remove("on"),3500);
+    box.classList.toggle("touch",PRESFIT.touchy());PRESFIT.coach(box);
     box.focus({preventScroll:true});wakeUi();
     requestAnimationFrame(show);
   }
   function close(fromPop){
     if(!open_) return;
     if(dictOn){dictOn=null;const el=box.querySelector(".pres-dict");el.hidden=true;box.classList.remove("dict")}
-    open_=false;clearTimeout(waitT);exitFs();box.classList.remove("on","blank","ui");document.documentElement.classList.remove("pres-on");
+    open_=false;clearTimeout(waitT);PRESFIT.coachEnd(box);exitFs();box.classList.remove("on","blank","ui");document.documentElement.classList.remove("pres-on");
     try{wake&&wake.release()}catch(_){}wake=null;
     const d=list[idx];
     if(src&&src.foreign&&d){location.href=pageOf(src.abbr,"/"+src.abbr+"/ch/"+d.c);return}   /* كنت بتعرض سفر تاني: افتح صفحته */

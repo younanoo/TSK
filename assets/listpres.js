@@ -3,7 +3,7 @@
    عنصر في كل شريحة بأكبر خط يدخل في الشاشة — آية، أو مدخل قاموس، أو شرح. الآية الطويلة جدًا تتقسم على ٢–٣ شرائح،
    ومدخل القاموس أو الشرح الطويل يتقسم على شرائح بالأسطر. حقول القاموس المعروضة = الحقول المختارة في الصفحة.
    التنقل: ← / ↓ / مسافة / Enter / PageDown = التالي، → / ↑ / Backspace / PageUp = السابق، Home / End = الأول / الآخر،
-   B = شاشة سوداء، Esc = خروج. اللمس: سحب، أو ضغطة على يسار الشاشة = التالي ويمينها = السابق. ريموت العروض بيشتغل لوحده.
+   B = شاشة سوداء، Esc = خروج. اللمس: سحب، أو ضغطة على شمال الشاشة أو أسفلها = التالي، ويمينها أو أعلاها = السابق (PRESFIT.zone). ريموت العروض بيشتغل لوحده.
    window.LISTPRES.open(items, startIndex, {title, fields, onClose(index)}) */
 (function(){
   "use strict";
@@ -48,7 +48,7 @@
   const getS=(k,d)=>{try{const v=localStorage.getItem("tsklib:"+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
   const setS=(k,v)=>{try{localStorage.setItem("tsklib:"+k,JSON.stringify(v))}catch(e){}};
   const T=()=>getS("pres_theme","dark");
-  let box,stage,txt,ref,hint,items=[],idx=0,part=0,pages=null,opt={},open_=false,wasFs=false,wake=null,idleT=0,histPushed=false,cache={};
+  let lastT=0,box,stage,txt,ref,hint,items=[],idx=0,part=0,pages=null,opt={},open_=false,wasFs=false,wake=null,idleT=0,histPushed=false,cache={};
 
   function css(){if(!document.head)return;if(document.getElementById("listpres-css"))return;const s=document.createElement("style");s.id="listpres-css";s.textContent=
     ".pres-txt.lp-note{white-space:pre-line}"+
@@ -91,23 +91,24 @@
     stage=box.querySelector(".pres-stage");txt=box.querySelector(".pres-txt");ref=box.querySelector(".pres-ref");hint=box.querySelector(".pres-hint");
     box.addEventListener("click",onClick);
     let x0=null,y0=null;
-    box.addEventListener("touchstart",e=>{if(e.touches.length!==1)return;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
-    box.addEventListener("touchend",e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
+    box.addEventListener("touchstart",e=>{lastT=Date.now();box.classList.add("touch");if(e.touches.length!==1)return;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+    box.addEventListener("touchend",e=>{lastT=Date.now();if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
       if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.3){e.preventDefault();box.dataset.sw="1";setTimeout(()=>delete box.dataset.sw,350);dx>0?next():prev()}});
-    box.addEventListener("mousemove",wakeUi);
+    box.addEventListener("mousemove",()=>{if(!byTouch())wakeUi()});   /* اللمسة بتبعت mousemove وهمي: ما يظهرش الأزرار تحت الصباع */
   }
   function onClick(e){
     if(box.dataset.sw) return;
     const a=e.target.closest("[data-pa]");
     if(a){const k=a.dataset.pa;
-      if(k==="next")next();else if(k==="prev")prev();else if(k==="close")close();
+      if(k==="next"||k==="prev"){k==="next"?next():prev();if(byTouch())return}else if(k==="close")close();
       else if(k==="theme"){setS("pres_theme",T()==="dark"?"light":"dark");box.dataset.theme=T()}
       else if(k==="fs")enterFs();
       wakeUi();return}
     if(e.target.closest(".pres-bar"))return;
-    const w=innerWidth,x=e.clientX;
-    if(x<w/3) next(); else if(x>w*2/3) prev(); else box.classList.toggle("ui");
-    wakeUi();
+    const tch=byTouch(),z=F.zone(e.clientX,e.clientY,tch);
+    if(z==="next") next(); else if(z==="prev") prev();
+    else if(tch&&box.classList.contains("ui")){clearTimeout(idleT);box.classList.remove("ui");return}
+    if(!tch||!z) wakeUi();   /* التنقل باللمس ما يظهرش الأزرار، عشان الضغطة اللي بعدها ما تقعش على زر */
   }
   function onKey(e){
     if(!open_||e.altKey||e.ctrlKey||e.metaKey) return;
@@ -188,7 +189,8 @@
   function exitFs(){const x=document.exitFullscreen||document.webkitExitFullscreen;if(x&&isFs()){try{const p=x.call(document);p&&p.catch&&p.catch(()=>{})}catch(_){}}}
   function onFsChange(){const f=isFs();box&&box.classList.toggle("fs",f);if(open_&&wasFs&&!f){wasFs=false;close();return}wasFs=f;if(open_){cache={};setTimeout(show,60)}}
   async function keepAwake(){try{if("wakeLock" in navigator)wake=await navigator.wakeLock.request("screen")}catch(_){wake=null}}
-  function wakeUi(){box.classList.add("ui");clearTimeout(idleT);idleT=setTimeout(()=>box.classList.remove("ui"),2600)}
+  function wakeUi(){box.classList.add("ui");clearTimeout(idleT);idleT=setTimeout(()=>box.classList.remove("ui"),byTouch()?5000:2600)}
+  const byTouch=()=>Date.now()-lastT<1000;   /* الحدث ده جاي من لمسة مش من ماوس */
 
   function open(list,start,o){
     if(!F){alert("تعذّر تحميل العرض — حدّث الصفحة");return}
@@ -201,12 +203,13 @@
     enterFs();keepAwake();
     try{history.pushState({lpres:1},"",location.href);histPushed=true}catch(_){}
     hint.classList.add("on");setTimeout(()=>hint.classList.remove("on"),3500);
+    box.classList.toggle("touch",F.touchy());F.coach(box);
     box.focus({preventScroll:true});wakeUi();
     requestAnimationFrame(show);
   }
   function close(fromPop){
     if(!open_) return;
-    open_=false;exitFs();box.classList.remove("on","blank","ui");document.documentElement.classList.remove("pres-on");
+    open_=false;F.coachEnd(box);exitFs();box.classList.remove("on","blank","ui");document.documentElement.classList.remove("pres-on");
     try{wake&&wake.release()}catch(_){}wake=null;
     if(histPushed&&!fromPop){histPushed=false;try{history.back()}catch(_){}}else histPushed=false;
     const i=idx;setTimeout(()=>{try{opt.onClose&&opt.onClose(i)}catch(_){}},60);

@@ -447,6 +447,9 @@ function notesLink(b){return NOTES.includes(b.abbr)?`<a class="notelink" href="n
 /* ---- خلفيات الأسفار (backgrounds/): صفحة لكل رسالة أو مجموعة رسائل، وأحداث الميلاد لمتى ولوقا ١–٢ ---- */
 const BGP={Rom:"Rom","1Co":"Cor","2Co":"Cor",Gal:"Gal",Eph:"Eph",Phi:"Phi",Col:"Col",Phm:"Col","1Th":"Th","2Th":"Th","1Ti":"Past","2Ti":"Past",Tit:"Past",Heb:"Heb",Jam:"Jam","1Pe":"1Pe","2Pe":"2Pe",Jud:"2Pe","1Jo":"Jo","2Jo":"Jo","3Jo":"Jo"};
 function bgOf(b,c){if(BGP[b.abbr])return{h:"backgrounds/"+BGP[b.abbr]+".html",t:"الخلفية التاريخية لهذه الرسالة"};
+  if(b.abbr==="Gen"&&c&&c<=11)return{h:"backgrounds/Gen1.html",t:"خلفيات تكوين ١–١١: البدايات"};
+  if(b.abbr==="Gen"&&c>=12&&c<=36)return{h:"backgrounds/Gen2.html",t:"خلفيات تكوين ١٢–٣٦: الآباء"};
+  if(b.abbr==="Gen"&&c>=37)return{h:"backgrounds/Gen3.html",t:"خلفيات تكوين ٣٧–٥٠: يوسف في مصر"};
   if((b.abbr==="Mat"||b.abbr==="Luk")&&c&&c<=2)return{h:"backgrounds/Nativity.html",t:"خلفيات أحداث الميلاد"};
   if(b.abbr==="Act"&&c&&c<=12)return{h:"backgrounds/Act1.html",t:"خلفيات أعمال الرسل ١–١٢"};
   if(b.abbr==="Act"&&c>=13&&c<=20)return{h:"backgrounds/Act2.html",t:"خلفيات أعمال الرسل ١٣–٢٠"};
@@ -1164,7 +1167,7 @@ fromHash();
     if(t.closest("[data-uprint]")){closeMore();setTimeout(()=>window.print(),50);return}
     if(t.closest("#uImg")){store.set("uimg",!store.get("uimg",false));render();return}
     if((x=t.closest("#uDark"))){$("#themeBtn").click();x.setAttribute("aria-checked",isDark());return}
-    if(t.closest("#uTips")){closeSheet();setTimeout(()=>tipsStart(MODE()),250);return}
+    if(t.closest("#uTips")){tipsSetOff("present",false);closeSheet();setTimeout(()=>tipsStart(MODE()),250);return}
   });
   document.addEventListener("change",e=>{
     const s=e.target.closest(".utr"); if(!s) return;

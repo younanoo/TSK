@@ -1208,6 +1208,21 @@ html.pres-on{overflow:hidden}
 @keyframes presEdge{0%,100%{transform:none}30%{transform:translateX(-10px)}70%{transform:translateX(10px)}}
 @media (hover:none){.pres-hint{display:none}.pres{cursor:default}}
 @media (max-width:880px){.pres-stage{padding:max(10vh,112px) 5vw 2vh}.pres-nav{display:none}.pres-bar{flex-wrap:wrap;justify-content:center;gap:6px;padding-inline:10px}.pres-x{margin-inline-start:0}.pres-trs{flex:0 0 auto;flex-wrap:nowrap;gap:5px}.pres-b{flex:0 0 auto;height:36px;min-width:36px;font-size:12.5px;padding:0 9px}}
+/* اللمس: سهمان خفيفان ظاهران دائمًا على الجانبين، وخريطة أماكن الضغط (PRESFIT.coach) */
+.pres.touch .pres-nav{display:block;width:20px;height:64px;border-radius:0;background:none;font-size:30px;padding:0;opacity:.45;pointer-events:auto}
+.pres.touch .pres-prev{right:0}
+.pres.touch .pres-next{left:0}
+.pres-coach{position:absolute;inset:0;z-index:4;display:grid;direction:ltr;grid-template:22fr 56fr 22fr/1fr 1fr 1fr;background:rgba(0,0,0,.92);color:#fff;font:700 18px/1.5 var(--ui);cursor:pointer}
+.pres-coach .pc{direction:rtl;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;min-width:0}
+.pres-coach .pc i{font:400 30px/1 var(--ui);color:#C9A24A}
+.pres-coach .pc-t,.pres-coach .pc-b{grid-column:1/-1}
+.pres-coach .pc-t{border-bottom:1px dashed rgba(255,255,255,.4)}
+.pres-coach .pc-b{border-top:1px dashed rgba(255,255,255,.4)}
+.pres-coach .pc-m{gap:14px;padding:0 8px;border-inline:1px dashed rgba(255,255,255,.4);font-weight:500;font-size:14px}
+.pres-coach label{display:block;font-size:13px;padding:6px 0;cursor:pointer}
+.pres-coach input{width:18px;height:18px;vertical-align:middle;accent-color:#C9A24A}
+.pres-coach .pres-b{height:44px;padding:0 24px;font-size:16px}
+@media (max-height:480px){.pres-coach .pc-m{gap:4px}.pres-coach label{padding:0}}
 @media print{.pres,.cvf .cvp{display:none!important}}
 .pres.str .pres-txt .sw{cursor:pointer;border-radius:.15em;transition:background .15s}
 .pres.str .pres-txt .sw:hover{background:rgba(201,162,74,.22)}
@@ -1252,7 +1267,7 @@ html.pres-on{overflow:hidden}
 .pres-jmsg{color:var(--pm);font-size:13px;width:100%}
 .pres-jmsg:empty{display:none}
 .scr-jump{color:#E6C877}
-@media (max-width:880px){.pres-jump{top:calc(136px + env(safe-area-inset-top));inset-inline:12px;justify-content:center}}
+@media (max-width:880px){.pres-jump{top:calc(136px + env(safe-area-inset-top));inset-inline:12px;justify-content:center}.pres-jump input{width:11em;font-size:16px}}
 .pres.tri .pres-txt{text-align:start;line-height:1.5;width:100%}
 .pres-tri{display:flex;flex-direction:column;gap:.55em}
 .pres-tri .pt{padding-inline-start:.2em}

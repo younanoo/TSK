@@ -53,7 +53,7 @@
   /* المكتوب في خانة الانتقال → cb(src, index) ؛ index = -1 لو مش موجود. src = المصدر الحالي، cur = سفر الصفحة */
   function resolve(str,src,idx,cur,cb){
     const s=String(str).trim().replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[/؛]/g,":");
-    const local=s.replace(/\s+/g,"");
+    const local=s.replace(/^(\d+)[\s.٫-]+(\d+)$/,"$1:$2").replace(/\s+/g,"");   /* «٣ ١٦» = «٣:١٦» (أسهل على كيبورد الموبايل) */
     if(/^(\d+:)?\d+$/.test(local)){cb(src,find(src.list,idx,local));return}
     const r=typeof parseRef==="function"?parseRef(s):null;if(!r){cb(src,-1);return}
     const at=x=>x.list.findIndex(d=>d.c===r.c&&d.v===r.v);
@@ -82,5 +82,25 @@
      (app.js فيه نفس الشرط في extOK لأنه بيرسم الزرار قبل ما الملف ده يتحمّل) */
   const ext={ok:()=>!!(window.screen&&screen.isExtended===true)&&matchMedia("(pointer:fine)").matches,
     watch(fn){try{window.screen&&screen.addEventListener&&screen.addEventListener("change",fn)}catch(_){}}};
-  window.PRESFIT={ext,split,fit,layout,minOk,html,esc,N,group,prevStart,join,jkey,find,ar,foreign,resolve,tri,triHtml,ilHtml,ilLayout};
+  /* ---- اللمس (مشترك بين present.js و listpres.js) ----
+     zone = مكان الضغطة: next / prev / "" (الوسط = إظهار الأزرار أو إخفاؤها).
+     باللمس: أسفل الشاشة كله = التالي، وأعلاها كله = السابق، وبينهما الشمال = التالي واليمين = السابق. بالماوس: الشمال واليمين فقط. */
+  function zone(x,y,touch){const w=innerWidth,h=innerHeight;
+    if(touch){if(y>h*.78)return "next";if(y<h*.22)return "prev"}
+    return x<w/3?"next":x>w*2/3?"prev":""}
+  const touchy=()=>matchMedia("(hover:none),(pointer:coarse)").matches;
+  /* خريطة أماكن الضغط: تظهر مع كل فتح للعرض على جهاز لمس، إلا لو اختار «لا تُظهر هذه التلميحات مرة أخرى» (tsklib:utipsOff ← present) */
+  const offs=()=>{try{return JSON.parse(localStorage.getItem("tsklib:utipsOff"))||{}}catch(_){return {}}};
+  function coachEnd(box){const c=box&&box.querySelector(".pres-coach");if(c)c.remove()}
+  function coach(box){
+    coachEnd(box);if(!touchy()||offs().present===true)return;
+    const c=document.createElement("div");c.className="pres-coach";c.setAttribute("role","dialog");c.setAttribute("aria-label","أماكن الضغط للتنقل");
+    c.innerHTML=`<div class="pc pc-t"><i>↑</i>السابق</div><div class="pc pc-l"><i>←</i>التالي</div>
+      <div class="pc pc-m"><span>اضغط في الوسط لإظهار الأزرار</span><label><input type="checkbox"> لا تُظهر هذه التلميحات مرة أخرى</label><button type="button" class="pres-b on">ابدأ</button></div>
+      <div class="pc pc-r"><i>→</i>السابق</div><div class="pc pc-b"><i>↓</i>التالي</div>`;
+    ["touchstart","touchend"].forEach(t=>c.addEventListener(t,e=>e.stopPropagation(),{passive:true}));
+    c.addEventListener("click",e=>{e.stopPropagation();if(e.target.closest("label"))return;coachEnd(box)});
+    c.querySelector("input").addEventListener("change",e=>{const o=offs();if(e.target.checked)o.present=true;else delete o.present;try{localStorage.setItem("tsklib:utipsOff",JSON.stringify(o))}catch(_){}});
+    box.append(c)}
+  window.PRESFIT={zone,touchy,coach,coachEnd,ext,split,fit,layout,minOk,html,esc,N,group,prevStart,join,jkey,find,ar,foreign,resolve,tri,triHtml,ilHtml,ilLayout};
 })();
